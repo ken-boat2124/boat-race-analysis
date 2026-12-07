@@ -186,10 +186,10 @@ table.dt th.today-col{ background:var(--blue-soft); }
 <!-- ===== レース一覧 ===== -->
 <div id="viewList">
 <h1>2026年12月7日（月）のレース</h1>
-<p class="sub" id="listSub">今日開催している11場・132レースです。本日分は展示データがまだ無いため、全レースが「展示前・暫定評価」です。見たいレースをタップしてください。</p>
+<p class="sub" id="listSub">今日開催している11場・132レースです。見たい場をタップしてください。</p>
 <div class="vgrid" id="venueGrid"></div>
 <div class="notes">
-<p>検証実績（検証1,462レース・展示込みの実測）：本命◎の1着率 56.8%／3連複フォーメーション的中率 51.0%／3連単フォーメーション的中率 22.6%。回収率は100%未満で、的中や利益を保証するものではありません。本日分は展示なしの暫定評価のため、この数字より条件は悪くなります。</p>
+<p>検証実績（検証1,462レース・展示込みの実測）：本命◎の1着率 56.8%／3連複フォーメーション的中率 51.0%／3連単フォーメーション的中率 22.6%。回収率は100%未満で、的中や利益を保証するものではありません。<span id="verifyCaveat">本日分は展示なしの暫定評価のため、この数字より条件は悪くなります。</span></p>
 <p>舟券の購入は20歳以上、自己責任でお願いします。</p>
 </div>
 </div>
@@ -671,13 +671,19 @@ html += "<div class='vtile off'><span class='vt-band'><span class='vt-name'>" + 
 });
 grid.innerHTML = html;
 var sub = document.getElementById("listSub");
-if(sub){
 var exCount = Object.keys(BAKED.previews || {}).filter(function(k){ return BAKED.races[k]; }).length;
-if(exCount > 0){
 var total = Object.keys(BAKED.races || {}).length;
 var venues = Object.keys(BAKED.venues || {}).length;
+if(sub){
+if(exCount > 0){
 sub.textContent = "今日開催している" + venues + "場・" + total + "レースです。展示データが入った" + exCount + "レースは展示込みの評価です。展示のまだ無いレースは「展示前・暫定評価」です。見たい場をタップしてください。";
+} else {
+sub.textContent = "今日開催している" + venues + "場・" + total + "レースです。本日分は展示データがまだ無いため、全レースが「展示前・暫定評価」です。見たい場をタップしてください。";
 }
+}
+var vc = document.getElementById("verifyCaveat");
+if(vc && exCount > 0){
+vc.textContent = "本日分は展示が入ったレースから順に展示込みで評価しています。展示の無いレースは暫定評価のため、この数字より条件は悪くなります。";
 }
 grid.querySelectorAll(".vtile.on").forEach(function(b){
 b.addEventListener("click", function(){ openVenue(b.getAttribute("data-jcd")); });
