@@ -345,10 +345,12 @@ formInfo.push({ runs: runs, n: fn, F: fF, mix: fMix });
 var stN = st.map(function(v,i){ return v === null? null: 0.5 * stRel[i] + 0.5 * absST(v);});
 var zwN = zw.map(function(v,i){ return 0.5 * zwRel[i] + 0.5 * absWin(v);});
 var cwN = cw.map(function(v,i){ return 0.5 * cwRel[i] + 0.5 * absWin(v);});
+// スコア重みは2026-12-07に再フィットした値（検証: model-improvement-20261207.md Arm A run1、
+// フィット06-01〜10-31／判定11-01〜11-20で対数損失+0.033・◎+0.9pt、VC込み）。γ・決まり手・VCは不変。
 var dash = [], stretch = [], grade = [], motorAvg = [], dashScore = [], stretchScore = [];
 for(var i=0;i<6;i++){
-var dScore = (st[i] === null)? mN[i]: 0.65 * mN[i] + 0.35 * stN[i];
-var sScore = (tj[i] === null)? mN[i]: 0.6 * mN[i] + 0.4 * tjRel[i];
+var dScore = (st[i] === null)? mN[i]: 0.7945190378600643 * mN[i] + (1 - 0.7945190378600643) * stN[i];
+var sScore = (tj[i] === null)? mN[i]: 0.08561293180458016 * mN[i] + (1 - 0.08561293180458016) * tjRel[i];
 dashScore.push(dScore); stretchScore.push(sScore);
 dash.push(to5(dScore)); stretch.push(to5(sScore));
 var avg = (dash[i] + stretch[i]) / 2;
@@ -363,7 +365,7 @@ for(var p=0;p<6;p++){
 var edge = (zw[p] !== null && cw[p] !== null)? clamp01((cw[p] - zw[p] + 1.5) / 3): 0.5;
 localEdge.push(edge);
 var consistency = 0.5 * absRate(z2[p]) + 0.5 * absRate(c2[p]);
-player.push(0.52 * zwN[p] + 0.23 * cwN[p] + 0.15 * edge + 0.10 * consistency);
+player.push(0.7986078305897437 * zwN[p] + 0.03720398600648869 * cwN[p] + 0.04799584519364485 * edge + 0.11619233821012273 * consistency);
 fPen.push(fPenalty(boats[p].f));
 }
 // コース補正は固定にしない：出足が強い艇は上乗せ、弱い艇は割引（進入・まくりを織り込む）
@@ -371,15 +373,15 @@ fPen.push(fPenalty(boats[p].f));
 var dynCourse = [];
 for(var c=0;c<6;c++){
 var course = courseOf[c]; // この艇の実際の進入コース（1〜6）
-var adj = 0.82 + 0.36 * dashScore[c];
+var adj = 1.8317709810393317 + 0.1600486251274072 * dashScore[c];
 if((course === 3 || course === 4) && stretchScore[c] >= 0.72 && dashScore[c] >= 0.60) adj += 0.10; // 3・4コースのまくり圏
 dynCourse.push(COURSE_FACTOR[course - 1] * adj);
 }
 // 勝率スコア → 確率（Fリスクは最後に差し引く）
 var raw = [], sum = 0;
 for(var j=0;j<6;j++){
-var base = 0.52 * player[j] + 0.48 * motorAvg[j];
-var r = (0.22 + base) * dynCourse[j] * (1 - fPen[j]);
+var base = 0.6718803862065754 * player[j] + (1 - 0.6718803862065754) * motorAvg[j];
+var r = (0.37917371501900876 + base) * dynCourse[j] * (1 - fPen[j]);
 raw.push(r); sum += r;
 }
 var rawProbs = raw.map(function(r){ return r / sum;});
