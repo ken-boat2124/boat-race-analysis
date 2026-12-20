@@ -470,6 +470,25 @@ var vcSum = 0;
 var vcProbs = probs.map(function(p, idx){ var v = p * vcRow[idx]; vcSum += v; return v; });
 probs = vcProbs.map(function(v){ return v / vcSum; });
 }
+// 級別補正（2026-12-20採用）: B級かつモーター2連率がレース内上位（2番目の値以上）の艇は
+// モデルが過大評価していたため、最終確率に係数を掛けて再正規化する（B1×0.90 / B2×0.76）。
+// 係数は過去26,623レース（2026-06-01〜11-20）だけで選択し、前方判定848レース
+// （2026-12-09〜19、調整に不使用）で◎率62.15%→62.38%・対数損失1.10501→1.10187を確認。
+// 根拠: forward-data/model-brushup-20261220-prereg.md / 同 .js。級別・モーターが欠ける艇は無補正。
+var m2Sorted = m2.filter(function(v){ return v !== null; }).sort(function(a,b){ return b - a; });
+if(m2Sorted.length >= 2){
+var motorTopLine = m2Sorted[1];
+var gradeSum = 0;
+var gradeProbs = probs.map(function(p, idx){
+var coef = 1;
+if(m2[idx] !== null && m2[idx] >= motorTopLine){
+if(boats[idx].grade === "B1") coef = 0.90;
+else if(boats[idx].grade === "B2") coef = 0.76;
+}
+var v = p * coef; gradeSum += v; return v;
+});
+probs = gradeProbs.map(function(v){ return v / gradeSum; });
+}
 var order = [0,1,2,3,4,5].sort(function(a,b){ return probs[b] - probs[a];});
 // K2（決まり手フォーメーション、2026-12-01採用、eval_kimarite_formation.js の formK2 と同一仕様）:
 // E =（1コース艇の逃げ率［収縮k=50］＋2コース艇の逃がし率［収縮k=50］）÷2、
